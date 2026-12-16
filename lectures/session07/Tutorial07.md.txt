@@ -1,0 +1,50 @@
+---
+id: litvis
+
+narrative-schemas:
+  - ../../lectures/narrative-schemas/teaching.yml
+
+elm:
+  dependencies:
+    gicentre/elm-vegalite: latest
+    gicentre/tidy: latest
+---
+
+@import "../../lectures/css/datavis.less"
+
+```elm {l=hidden}
+import Tidy exposing (..)
+import VegaLite exposing (..)
+```
+
+
+```elm {l}
+cycleHireData =
+    dataFromUrl "https://gicentre.github.io/data/bicycleHiresLondon.json" []
+```
+
+```elm {l v}
+numHires : Spec
+numHires =
+    let
+        enc =
+            encoding
+                << position X [ pName "Month", pTemporal ]
+                << position Y [ pName "NumberOfHires", pQuant ]
+    in
+    toVegaLite [ width 540, cycleHireData, enc [], line [] ]
+```
+
+Similarly, we might specify the average monthly hire time (how long someone takes to make a journey) as follows:
+
+```elm {l v}
+hireTime : Spec
+hireTime =
+    let
+        enc =
+            encoding
+                << position X [ pName "Month", pTemporal ]
+                << position Y [ pName "AvHireTime", pQuant ]
+    in
+    toVegaLite [ width 540, cycleHireData, enc [], line [] ]
+```
