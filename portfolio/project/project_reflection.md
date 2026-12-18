@@ -19,7 +19,10 @@ import VegaLite exposing (..)
 
 # Data Visualization Project Reflection
 
-{(whoami|} {|whoami)}
+{(whoami|}
+Eren Erguvan
+eren.erguvan@city.ac.uk
+{|whoami)}
 
 {(task|}
 
