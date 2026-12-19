@@ -1,0 +1,5 @@
+strike_date,weekday,mode,strike_journeys,control_before_date,control_before_journeys,control_after_date,control_after_journeys,control_mean_journeys,difference_journeys,percent_change_vs_controls,comparison_note
+2022-03-01,Tuesday,Underground,180000,2022-02-22,2784000,2022-03-08,2776000,2780000,-2600000,-93.53,Two same-weekday comparison days: one week before and one week after. Descriptive comparison; not causal inference.
+2022-03-01,Tuesday,Bus,5310000,2022-02-22,4681000,2022-03-08,4785000,4733000,577000,12.19,Two same-weekday comparison days: one week before and one week after. Descriptive comparison; not causal inference.
+2022-03-03,Thursday,Underground,187000,2022-02-24,3066000,2022-03-10,2914000,2990000,-2803000,-93.75,Two same-weekday comparison days: one week before and one week after. Descriptive comparison; not causal inference.
+2022-03-03,Thursday,Bus,5321000,2022-02-24,4723000,2022-03-10,4852000,4787500,533500,11.14,Two same-weekday comparison days: one week before and one week after. Descriptive comparison; not causal inference.
