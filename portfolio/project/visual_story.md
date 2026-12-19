@@ -223,6 +223,147 @@ _key takeaways or insights from visualisation 4 here._
 
 ## 5. Comparing Passenger Demand at Oakwood and Angel
 
+```elm {v interactive}
+rq5DailyProfiles : Spec
+rq5DailyProfiles =
+    let
+        stationData =
+            dataFromUrl
+                "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_numbat_2024.csv"
+                []
+
+        daySelector =
+            params
+                << param "selectedDay"
+                    [ paValue (str "TWT")
+                    , paBind
+                        (ipSelect
+                            [ inName "Day type: "
+                            , inOptions [ "MON", "TWT", "FRI", "SAT", "SUN" ]
+                            ]
+                        )
+                    ]
+
+        commonTransform =
+            transform
+                << filter (fiExpr "datum.day_type == selectedDay")
+                << calculateAs
+                    "toNumber(substring(datum.time, 0, 2)) + toNumber(substring(datum.time, 3, 5)) / 60 + (toNumber(substring(datum.time, 0, 2)) < 5 ? 24 : 0)"
+                    "hour"
+
+        oakwoodFilter =
+            transform
+                << filter (fiExpr "datum.station == 'Oakwood'")
+
+        angelFilter =
+            transform
+                << filter (fiExpr "datum.station == 'Angel'")
+
+        chartEncoding =
+            encoding
+                << position X
+                    [ pName "hour"
+                    , pQuant
+                    , pTitle "Time of day"
+                    , pScale [ scDomain (doNums [ 5, 29 ]) ]
+                    ]
+                << position Y
+                    [ pName "modelled_passengers"
+                    , pQuant
+                    , pTitle "Passengers per 15 minutes"
+                    , pScale [ scZero True ]
+                    ]
+                << color
+                    [ mName "direction"
+                    , mNominal
+                    , mTitle "Journey direction"
+                    ]
+                << tooltips
+                    [ [ tName "station", tNominal, tTitle "Station" ]
+                    , [ tName "day_type", tNominal, tTitle "Day type" ]
+                    , [ tName "direction", tNominal, tTitle "Direction" ]
+                    , [ tName "time", tNominal, tTitle "Time" ]
+                    , [ tName "modelled_passengers", tQuant, tTitle "Estimated passengers" ]
+                    ]
+
+        oakwoodChart =
+            asSpec
+                [ title "OAKWOOD - Outer London" []
+                , width 650
+                , height 200
+                , oakwoodFilter []
+                , chartEncoding []
+                , line [ maStrokeWidth 2.5 ]
+                ]
+
+        angelChart =
+            asSpec
+                [ title "ANGEL - Inner London" []
+                , width 650
+                , height 200
+                , angelFilter []
+                , chartEncoding []
+                , line [ maStrokeWidth 2.5 ]
+                ]
+    in
+    toVegaLite
+        [ stationData
+        , daySelector []
+        , commonTransform []
+        , vConcat [ oakwoodChart, angelChart ]
+        ]
+```
+
+```elm {v interactive}
+rq5ObservedDemand : Spec
+rq5ObservedDemand =
+    let
+        stationData =
+            dataFromUrl
+                "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_daily.csv"
+                [ parse [ ( "date", foDate "%Y-%m-%d" ) ] ]
+
+        recentData =
+            transform
+                << filter
+                    (fiExpr "year(datum.date) == 2024")
+
+        chartEncoding =
+            encoding
+                << position X
+                    [ pName "date"
+                    , pTemporal
+                    , pTitle "Date (2024)"
+                    ]
+                << position Y
+                    [ pName "total_taps"
+                    , pQuant
+                    , pTitle "Daily entries and exits"
+                    ]
+                << color
+                    [ mName "station"
+                    , mNominal
+                    , mTitle "Underground station"
+                    ]
+                << tooltips
+                    [ [ tName "date", tTemporal, tTitle "Date" ]
+                    , [ tName "station", tNominal, tTitle "Station" ]
+                    , [ tName "entries", tQuant, tTitle "Entries" ]
+                    , [ tName "exits", tQuant, tTitle "Exits" ]
+                    , [ tName "total_taps", tQuant, tTitle "Total entries and exits" ]
+                    ]
+    in
+    toVegaLite
+        [ title "Observed passenger demand at Oakwood and Angel (2024)" []
+        , width 660
+        , height 300
+        , stationData
+        , recentData []
+        , chartEncoding []
+        , line [ maStrokeWidth 2 ]
+        ]
+```
+
 _key takeaways or insights from visualisation 5 here._
 
 _Final wrap up here._
