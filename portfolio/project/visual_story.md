@@ -17,7 +17,7 @@ import Tidy exposing (..)
 import VegaLite exposing (..)
 ```
 
-# Your Story Title Here
+# London on the Move: How Public Transport Demand Has Changed
 
 {(whoami|}
 Eren Erguvan
@@ -26,14 +26,11 @@ eren.erguvan@city.ac.uk
 
 Introduction to motivate the reader here.
 
-## Transport trends
+## 1. How has transport demand changed since 2010?
 
-### RQ1 – Design A: Multi-series Time-series Line Chart
-
-```elm {l v interactive}
-
-rq1TransportTrends : Spec
-rq1TransportTrends =
+```elm {v interactive}
+rq1Demand : Spec
+rq1Demand =
     let
         data =
             dataFromUrl
@@ -43,141 +40,33 @@ rq1TransportTrends =
         enc =
             encoding
                 << position X
-                    [ pName "Date"
-                    , pTemporal
-                    , pTitle "Year"
-                    ]
+                    [ pName "Date", pTemporal, pTitle "Year" ]
                 << position Y
-                    [ pName "JourneysPerDayMillions"
-                    , pQuant
-                    , pTitle "Average daily journeys (millions)"
-                    ]
-                << color
-                    [ mName "Mode"
-                    , mNominal
-                    ]
+                    [ pName "JourneysPerDayMillions", pQuant, pTitle "Daily journeys (millions)" ]
+                << color [ mName "Mode", mNominal, mTitle "Transport mode" ]
                 << tooltips
                     [ [ tName "Date", tTemporal ]
                     , [ tName "Mode", tNominal ]
-                    , [ tName "JourneysPerDayMillions", tQuant ]
+                    , [ tName "JourneysPerDayMillions", tQuant, tTitle "Daily journeys (millions)" ]
                     ]
     in
     toVegaLite
-        [ title "London Public Transport Demand Since 2010" []
+        [ title "Daily public transport journeys by mode, 2010–2026" []
         , width 650
-        , height 350
+        , height 340
         , data
         , enc []
         , line []
-        ]
-```
-
-### RQ1 – Design B: Small Multiples
-
-```elm {l v interactive}
-rq1SmallMultiples : Spec
-rq1SmallMultiples =
-    let
-        data =
-            dataFromUrl
-                "https://raw.githubusercontent.com/ErenErg/datavis/refs/heads/main/portfolio/project/data/tfl_rq1_rq2_clean.csv"
-                []
-
-        enc =
-            encoding
-                << position X
-                    [ pName "Date"
-                    , pTemporal
-                    , pTitle "Year"
-                    ]
-                << position Y
-                    [ pName "JourneysPerDayMillions"
-                    , pQuant
-                    , pTitle "Daily journeys (millions)"
-                    ]
-                << tooltips
-                    [ [ tName "Date", tTemporal ]
-                    , [ tName "Mode", tNominal ]
-                    , [ tName "JourneysPerDayMillions", tQuant ]
-                    ]
-
-        res =
-            resolve
-                << resolution
-                    (reScale [ ( chY, reIndependent ) ])
-    in
-    toVegaLite
-        [ title "Transport Demand by Mode" []
-        , data
-        , columns 1
-        , facetFlow
-            [ fName "Mode"
-            , fHeader [ hdTitle "Transport mode" ]
-            ]
-        , specification
-            (asSpec
-                [ width 650
-                , height 130
-                , enc []
-                , line []
-                ]
-            )
-        , res []
         ]
 ```
 
 _key takeaways or insights from visualisation 1 here._
 
-## Second Research Question here
+## 2. How has each mode recovered following COVID-19?
 
-### RQ2 - Alternative Design: Focused Recovery Chart
-
-```elm {l v interactive}
+```elm {v interactive}
 rq2Recovery : Spec
 rq2Recovery =
-    let
-        data =
-            dataFromUrl
-                "https://raw.githubusercontent.com/ErenErg/datavis/refs/heads/main/portfolio/project/data/tfl_rq1_rq2_clean.csv"
-                []
-
-        enc =
-            encoding
-                << position X
-                    [ pName "Date"
-                    , pTemporal
-                    , pTitle "Year"
-                    ]
-                << position Y
-                    [ pName "RecoveryIndex2018_19"
-                    , pQuant
-                    , pTitle "Demand index (2018/19 = 100)"
-                    ]
-                << color
-                    [ mName "Mode"
-                    , mNominal
-                    ]
-                << tooltips
-                    [ [ tName "Date", tTemporal ]
-                    , [ tName "Mode", tNominal ]
-                    , [ tName "RecoveryIndex2018_19", tQuant ]
-                    ]
-    in
-    toVegaLite
-        [ title "Public Transport Recovery Compared with 2018/19" []
-        , width 650
-        , height 350
-        , data
-        , enc []
-        , line []
-        ]
-```
-
-### RQ2 - Alternative Design: Focused Recovery Chart
-
-```elm {l v interactive}
-rq2FocusedRecovery : Spec
-rq2FocusedRecovery =
     let
         data =
             dataFromUrl
@@ -188,51 +77,38 @@ rq2FocusedRecovery =
             transform
                 << filter (fiExpr "year(toDate(datum.Date)) >= 2018")
 
-        lineEnc =
+        enc =
             encoding
                 << position X
-                    [ pName "Date"
-                    , pTemporal
-                    , pTitle "Year"
-                    ]
+                    [ pName "Date", pTemporal, pTitle "Year" ]
                 << position Y
-                    [ pName "RecoveryIndex2018_19"
-                    , pQuant
-                    , pTitle "Demand index (2018/19 = 100)"
-                    ]
-                << color
-                    [ mName "Mode"
-                    , mNominal
-                    ]
+                    [ pName "RecoveryIndex2018_19", pQuant, pTitle "Index (2018/19 = 100)" ]
+                << color [ mName "Mode", mNominal, mTitle "Transport mode" ]
                 << tooltips
                     [ [ tName "Date", tTemporal ]
                     , [ tName "Mode", tNominal ]
-                    , [ tName "RecoveryIndex2018_19", tQuant ]
+                    , [ tName "RecoveryIndex2018_19", tQuant, tTitle "Recovery index" ]
                     ]
 
-        lineSpec =
+        modeLines =
             asSpec
-                [ lineEnc []
+                [ enc []
                 , line []
                 ]
 
-        baselineEnc =
-            encoding
-                << position Y [ pDatum (num 100) ]
-
-        baselineSpec =
+        benchmark =
             asSpec
-                [ baselineEnc []
-                , rule [ maColor "gray" ]
+                [ (encoding << position Y [ pDatum (num 100) ]) []
+                , rule [ maColor "gray", maStrokeDash [ 5, 5 ] ]
                 ]
     in
     toVegaLite
-        [ title "London Public Transport Recovery Since 2018" []
+        [ title "Recovery against pre-pandemic demand (2018/19 = 100)" []
         , width 650
-        , height 350
+        , height 340
         , data
         , trans []
-        , layer [ lineSpec, baselineSpec ]
+        , layer [ modeLines, benchmark ]
         ]
 ```
 
