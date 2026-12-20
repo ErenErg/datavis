@@ -134,45 +134,72 @@ _key takeaways or insights from visualisation 2 here._
 rq3StrikeTimeline : Spec
 rq3StrikeTimeline =
     let
-        journeyData =
-            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/refs/heads/main/portfolio/project/data/rq3_march2022_window.csv"
+        journeys =
+            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq3_march2022_window.csv"
                 [ parse [ ( "date", foDate "%Y-%m-%d" ) ] ]
 
-        strikeFilter =
-            transform
-                << filter (fiExpr "datum.strike == 'Yes'")
+        dates = transform << filter (fiExpr "datum.strike == 'Yes'")
 
         tubeEnc =
             encoding
-                << position X [ pName "date", pTemporal, pTitle "Date (2022)" ]
-                << position Y [ pName "tube_millions", pQuant, pTitle "Tube journeys (millions)" ]
+                << position X [ pName "date", pTemporal, pTitle "February–March 2022" ]
+                << position Y [ pName "tube_millions", pQuant, pTitle "Tube journeys · millions" ]
+                << tooltips [ [ tName "date", tTemporal ], [ tName "tube_millions", tQuant ], [ tName "strike", tNominal ] ]
 
         busEnc =
             encoding
-                << position X [ pName "date", pTemporal, pTitle "Date (2022)" ]
-                << position Y [ pName "bus_millions", pQuant, pTitle "Bus journeys (millions)" ]
+                << position X [ pName "date", pTemporal, pTitle "February–March 2022" ]
+                << position Y [ pName "bus_millions", pQuant, pTitle "Bus journeys · millions" ]
+                << tooltips [ [ tName "date", tTemporal ], [ tName "bus_millions", tQuant ], [ tName "strike", tNominal ] ]
 
-        tubeSpec =
+        tubePanel =
             asSpec
-                [ width 720
-                , height 180
+                [ title "UNDERGROUND  |  strike days in coral" []
+                , width 690, height 170
                 , layer
-                    [ asSpec [ tubeEnc [], line [ maColor "#2677a9", maStrokeWidth 2.5 ] ]
-                    , asSpec [ strikeFilter [], tubeEnc [], point [ maColor "#be3545", maSize 105 ] ]
+                    [ asSpec [ tubeEnc [], line [ maColor "#234e80", maStrokeWidth 3 ] ]
+                    , asSpec [ dates [], tubeEnc [], point [ maColor "#ef5251", maSize 160 ] ]
                     ]
                 ]
 
-        busSpec =
+        busPanel =
             asSpec
-                [ width 720
-                , height 180
+                [ title "BUS  |  same dates" []
+                , width 690, height 170
                 , layer
-                    [ asSpec [ busEnc [], line [ maColor "#317e67", maStrokeWidth 2.5 ] ]
-                    , asSpec [ strikeFilter [], busEnc [], point [ maColor "#be3545", maSize 105 ] ]
+                    [ asSpec [ busEnc [], line [ maColor "#c84a45", maStrokeWidth 3 ] ]
+                    , asSpec [ dates [], busEnc [], point [ maColor "#ef5251", maSize 160 ] ]
                     ]
                 ]
     in
-    toVegaLite [ journeyData, vConcat [ tubeSpec, busSpec ] ]
+    toVegaLite [ journeys, vConcat [ tubePanel, busPanel ] ]
+```
+
+```elm {v interactive}
+rq3StrikeEffect : Spec
+rq3StrikeEffect =
+    let
+        comparison =
+            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq3_march2022_strike_comparison.csv" []
+
+        enc =
+            encoding
+                << position Y [ pName "mode", pNominal, pTitle "Transport mode" ]
+                << position X [ pName "percent_change_vs_controls", pQuant, pTitle "Change relative to comparison weekdays (%)" ]
+                << color [ mName "mode", mNominal, mTitle "Mode" ]
+                << tooltips
+                    [ [ tName "strike_date", tNominal, tTitle "Strike date" ]
+                    , [ tName "mode", tNominal ]
+                    , [ tName "percent_change_vs_controls", tQuant, tTitle "Change (%)" ]
+                    ]
+    in
+    toVegaLite
+        [ title "STRIKE-DAY DIFFERENCE  |  Tube fell while buses rose" []
+        , width 570, height 180
+        , comparison
+        , enc []
+        , bar []
+        ]
 ```
 
 _key takeaways or insights from visualisation 3 here._
@@ -180,40 +207,74 @@ _key takeaways or insights from visualisation 3 here._
 ## 4. London's busiest and quietest Underground stations (2024)
 
 ```elm {v interactive}
-rq4StationMap : Spec
-rq4StationMap =
+rq4DemandLandscape : Spec
+rq4DemandLandscape =
+    let
+        stations =
+            dataFromUrl
+                "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq4_station_demand_2024.csv"
+                []
+
+        prep =
+            transform
+                << calculateAs
+                    "datum.annualised_entries_exits / 1000000"
+                    "annual_millions"
+
+        histogramEnc =
+            encoding
+                << position X
+                    [ pName "annual_millions"
+                    , pQuant
+                    , pBin [ biMaxBins 15 ]
+                    , pTitle "Annual entries and exits (millions)"
+                    ]
+                << position Y
+                    [ pAggregate opCount
+                    , pTitle "Number of stations"
+                    ]
+    in
+    toVegaLite
+        [ title "How is demand distributed across London's Underground stations?" []
+        , width 590
+        , height 260
+        , stations
+        , prep []
+        , histogramEnc []
+        , bar [ maColor "#397B9D", maOpacity 0.85 ]
+        ]
+```
+
+```elm {v interactive}
+rq4CaseStudyComparison : Spec
+rq4CaseStudyComparison =
     let
         stations =
             dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq4_station_demand_2024.csv" []
 
-        locations =
+        focus =
             transform
-                << calculateAs "(datum.station == \"Waterloo LU\" ? -0.1143 : (datum.station == \"King's Cross St. Pancras\" ? -0.1238 : (datum.station == \"Victoria LU\" ? -0.1447 : (datum.station == \"Liverpool Street LU\" ? -0.0823 : (datum.station == \"London Bridge LU\" ? -0.0864 : (datum.station == \"Paddington TfL\" ? -0.1755 : (datum.station == \"Stratford\" ? -0.0042 : (datum.station == \"Oxford Circus\" ? -0.1415 : (datum.station == \"Farringdon\" ? -0.1053 : (datum.station == \"Angel\" ? -0.1058 : (datum.station == \"Oakwood\" ? -0.1318 : (datum.station == \"Roding Valley\" ? 0.0439 : (datum.station == \"Chigwell\" ? 0.0755 : (datum.station == \"Grange Hill\" ? 0.0923 : (datum.station == \"North Ealing\" ? -0.2887 : (datum.station == \"Theydon Bois\" ? 0.1033 : null))))))))))))))))" "longitude"
-                << calculateAs "(datum.station == \"Waterloo LU\" ? 51.5036 : (datum.station == \"King's Cross St. Pancras\" ? 51.5308 : (datum.station == \"Victoria LU\" ? 51.4965 : (datum.station == \"Liverpool Street LU\" ? 51.5178 : (datum.station == \"London Bridge LU\" ? 51.5052 : (datum.station == \"Paddington TfL\" ? 51.5154 : (datum.station == \"Stratford\" ? 51.5416 : (datum.station == \"Oxford Circus\" ? 51.515 : (datum.station == \"Farringdon\" ? 51.5203 : (datum.station == \"Angel\" ? 51.5322 : (datum.station == \"Oakwood\" ? 51.6476 : (datum.station == \"Roding Valley\" ? 51.6171 : (datum.station == \"Chigwell\" ? 51.6177 : (datum.station == \"Grange Hill\" ? 51.6132 : (datum.station == \"North Ealing\" ? 51.5175 : (datum.station == \"Theydon Bois\" ? 51.6717 : null))))))))))))))))" "latitude"
-                << filter (fiExpr "isValid(datum.latitude) && isValid(datum.longitude)")
-                << calculateAs "datum.station == 'Oakwood' ? 'Oakwood' : datum.station == 'Angel' ? 'Angel' : 'Other stations'" "highlight"
+                << filter (fiExpr "datum.station == 'Oakwood' || datum.station == 'Angel'")
                 << calculateAs "datum.annualised_entries_exits / 1000000" "annual_millions"
 
         enc =
             encoding
-                << position X [ pName "longitude", pQuant, pTitle "Longitude · west to east" ]
-                << position Y [ pName "latitude", pQuant, pTitle "Latitude · south to north" ]
-                << size [ mName "annual_millions", mQuant, mTitle "Annual journeys (millions)" ]
-                << color [ mName "highlight", mNominal, mTitle "Stations" ]
+                << position Y [ pName "station", pNominal, pTitle "" ]
+                << position X [ pName "annual_millions", pQuant, pTitle "Annual entries and exits (millions)" ]
+                << color [ mName "station", mNominal, mTitle "Station" ]
                 << tooltips
-                    [ [ tName "station", tNominal, tTitle "Station" ]
-                    , [ tName "annual_millions", tQuant, tTitle "Entries + exits (millions)" ]
-                    , [ tName "latitude", tQuant ]
-                    , [ tName "longitude", tQuant ]
+                    [ [ tName "station", tNominal ]
+                    , [ tName "annualised_entries_exits", tQuant, tTitle "Annual entries + exits" ]
                     ]
     in
     toVegaLite
-        [ title "LONDON, BY STATION DEMAND  |  selected examples" []
-        , width 690, height 390
+        [ title "CASE STUDIES | 2024 station demand" []
+        , width 590
+        , height 95
         , stations
-        , locations []
+        , focus []
         , enc []
-        , circle [ maOpacity 0.74 ]
+        , bar []
         ]
 ```
 
@@ -236,32 +297,40 @@ rq4StationRanking =
 
         enc =
             encoding
-                << position Y [ pName "station", pNominal, pSort [ soByChannel chX, soDescending ], pTitle "Station" ]
-                << position X [ pName "annual_millions", pQuant, pTitle "Annual entries + exits (millions)" ]
+                << position Y
+                    [ pName "station"
+                    , pNominal
+                    , pSort [ soByChannel chX, soDescending ]
+                    , pTitle ""
+                    ]
+                << position X
+                    [ pName "annual_millions", pQuant, pTitle "Annual entries + exits (millions)" ]
                 << tooltips
                     [ [ tName "station", tNominal ]
-                    , [ tName "annual_millions", tQuant, tTitle "Million journeys" ]
+                    , [ tName "annualised_entries_exits", tQuant, tTitle "2024 entries + exits" ]
                     ]
 
-        busiestChart =
+        mostChart =
             asSpec
-                [ title "10 BUSIEST" []
-                , width 530, height 280
+                [ title "10 BUSIEST | highest 2024 station demand" []
+                , width 590
+                , height 250
                 , busiest []
                 , enc []
-                , bar [ maColor "#234e80" ]
+                , bar [ maColor "#176c91" ]
                 ]
 
-        quietestChart =
+        leastChart =
             asSpec
-                [ title "5 QUIETEST" []
-                , width 530, height 180
+                [ title "5 QUIETEST | lowest 2024 station demand" []
+                , width 590
+                , height 145
                 , quietest []
                 , enc []
-                , bar [ maColor "#168c88" ]
+                , bar [ maColor "#a8bfcd" ]
                 ]
     in
-    toVegaLite [ stations, vConcat [ busiestChart, quietestChart ] ]
+    toVegaLite [ stations, vConcat [ mostChart, leastChart ] ]
 ```
 
 _key takeaways or insights from visualisation 4 here._
@@ -275,27 +344,37 @@ rq5WeekHeatmaps =
         numbat =
             dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_numbat_2024.csv" []
 
-        entryOnly =
+        blocks =
             transform
                 << filter (fiExpr "datum.direction == 'entry'")
                 << calculateAs "toNumber(substring(datum.time, 0, 2)) + toNumber(substring(datum.time, 3, 5)) / 60 + (toNumber(substring(datum.time, 0, 2)) < 5 ? 24 : 0)" "hour"
+                << calculateAs "floor((datum.hour - 5) / 2) * 2 + 5" "time_block"
+                << calculateAs "datum.day_type == 'MON' ? 1 : datum.day_type == 'TWT' ? 2 : datum.day_type == 'FRI' ? 3 : datum.day_type == 'SAT' ? 4 : 5" "day_order"
 
         heatEnc =
             encoding
-                << position X [ pName "hour", pOrdinal, pTitle "Time of day · 05:00 to 04:45" ]
-                << position Y [ pName "day_type", pNominal, pTitle "Day type" ]
-                << color [ mName "modelled_passengers", mQuant, mTitle "Modelled entries / 15 min" ]
+                << position X
+                    [ pName "time_block"
+                    , pOrdinal
+                    , pTitle "Two-hour start · 25/27 = after midnight"
+                    ]
+                << position Y [ pName "day_type", pNominal, pSort [ soByField "day_order" opMin, soAscending ], pTitle "Day type" ]
+                << color
+                    [ mName "modelled_passengers"
+                    , mQuant
+                    , mAggregate opMean
+                    , mTitle "Mean entries / 15 min"
+                    ]
                 << tooltips
-                    [ [ tName "station", tNominal ]
-                    , [ tName "day_type", tNominal ]
-                    , [ tName "time", tNominal ]
-                    , [ tName "modelled_passengers", tQuant, tTitle "Estimated entries" ]
+                    [ [ tName "day_type", tNominal ]
+                    , [ tName "time_block", tOrdinal, tTitle "Two-hour block starts" ]
+                    , [ tName "modelled_passengers", tQuant, tAggregate opMean, tTitle "Mean entries / 15 min" ]
                     ]
 
         oakwood =
             asSpec
-                [ title "OAKWOOD  |  north London" []
-                , width 690, height 145
+                [ title "OAKWOOD  |  outer London" []
+                , width 640, height 155
                 , (transform << filter (fiExpr "datum.station == 'Oakwood'")) []
                 , heatEnc []
                 , rect []
@@ -304,13 +383,13 @@ rq5WeekHeatmaps =
         angel =
             asSpec
                 [ title "ANGEL  |  inner London" []
-                , width 690, height 145
+                , width 640, height 155
                 , (transform << filter (fiExpr "datum.station == 'Angel'")) []
                 , heatEnc []
                 , rect []
                 ]
     in
-    toVegaLite [ numbat, entryOnly [], vConcat [ oakwood, angel ] ]
+    toVegaLite [ numbat, blocks [], vConcat [ oakwood, angel ] ]
 ```
 
 ```elm {v interactive}
@@ -339,8 +418,8 @@ rq5MidweekProfiles =
 
         oakwood =
             asSpec
-                [ title "OAKWOOD  |  typical Tue–Thu" []
-                , width 690, height 190
+                [ title "OAKWOOD  |  morning entries and evening exits" []
+                , width 640, height 225
                 , (transform << filter (fiExpr "datum.station == 'Oakwood'")) []
                 , lineEnc []
                 , line [ maStrokeWidth 3 ]
@@ -348,8 +427,8 @@ rq5MidweekProfiles =
 
         angel =
             asSpec
-                [ title "ANGEL  |  typical Tue–Thu" []
-                , width 690, height 190
+                [ title "ANGEL  |  morning arrivals and evening departures" []
+                , width 640, height 225
                 , (transform << filter (fiExpr "datum.station == 'Angel'")) []
                 , lineEnc []
                 , line [ maStrokeWidth 3 ]
@@ -368,24 +447,35 @@ rq5ObservedMonthly =
         in2024 =
             transform << filter (fiExpr "datum.year == 2024 && datum.total_taps > 0")
 
-        enc =
+        monthEnc =
             encoding
                 << position X [ pName "month", pOrdinal, pTitle "Month of 2024" ]
                 << position Y [ pName "total_taps", pQuant, pAggregate opMean, pTitle "Mean daily entries + exits" ]
-                << color [ mName "station", mNominal, mTitle "Station" ]
                 << tooltips
                     [ [ tName "station", tNominal ]
-                    , [ tName "month", tNominal ]
-                                        ]
+                    , [ tName "month", tOrdinal, tTitle "Month" ]
+                    , [ tName "total_taps", tQuant, tAggregate opMean, tTitle "Monthly mean / day" ]
+                    ]
+
+        oakwood =
+            asSpec
+                [ title "OAKWOOD  |  observed monthly rhythm" []
+                , width 640, height 150
+                , (transform << filter (fiExpr "datum.station == 'Oakwood'")) []
+                , monthEnc []
+                , area [ maColor "#168c88", maOpacity 0.55 ]
+                ]
+
+        angel =
+            asSpec
+                [ title "ANGEL  |  observed monthly rhythm" []
+                , width 640, height 150
+                , (transform << filter (fiExpr "datum.station == 'Angel'")) []
+                , monthEnc []
+                , area [ maColor "#234e80", maOpacity 0.55 ]
+                ]
     in
-    toVegaLite
-        [ title "MONTHLY RHYTHM  |  observed 2024 mean daily station demand" []
-        , width 690, height 285
-        , footfall
-        , in2024 []
-        , enc []
-        , line [ maStrokeWidth 3 ]
-        ]
+    toVegaLite [ footfall, in2024 [], vConcat [ oakwood, angel ] ]
 ```
 
 _key takeaways or insights from visualisation 5 here._
