@@ -286,144 +286,153 @@ _key takeaways or insights from visualisation 4 here._
 ## 5. Comparing Passenger Demand at Oakwood and Angel
 
 ```elm {v interactive}
-rq5WeekHeatmaps : Spec
-rq5WeekHeatmaps =
+rq5PassengerExplorer : Spec
+rq5PassengerExplorer =
     let
         numbat =
-            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_numbat_2024.csv" []
+            dataFromUrl
+                "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_numbat_2024.csv"
+                []
 
-        blocks =
+        controls =
+            params
+                << param "rq5Station"
+                    [ paValue (str "Both")
+                    , paBind
+                        (ipSelect
+                            [ inName "Station: "
+                            , inOptions [ "Both", "Oakwood", "Angel" ]
+                            ]
+                        )
+                    ]
+                << param "rq5Day"
+                    [ paValue (str "TWT")
+                    , paBind
+                        (ipSelect
+                            [ inName "Day: "
+                            , inOptions [ "MON", "TWT", "FRI", "SAT", "SUN" ]
+                            ]
+                        )
+                    ]
+                << param "rq5Movement"
+                    [ paValue (str "Both")
+                    , paBind
+                        (ipSelect
+                            [ inName "Movement: "
+                            , inOptions [ "Both", "entry", "exit" ]
+                            ]
+                        )
+                    ]
+
+        prepared =
             transform
-                << filter (fiExpr "datum.direction == 'entry'")
-                << calculateAs "toNumber(substring(datum.time, 0, 2)) + toNumber(substring(datum.time, 3, 5)) / 60 + (toNumber(substring(datum.time, 0, 2)) < 5 ? 24 : 0)" "hour"
-                << calculateAs "floor((datum.hour - 5) / 2) * 2 + 5" "time_block"
-                << calculateAs "datum.day_type == 'MON' ? 1 : datum.day_type == 'TWT' ? 2 : datum.day_type == 'FRI' ? 3 : datum.day_type == 'SAT' ? 4 : 5" "day_order"
+                << filter
+                    (fiExpr
+                        "datum.day_type == rq5Day && (rq5Station == 'Both' || datum.station == rq5Station) && (rq5Movement == 'Both' || datum.direction == rq5Movement)"
+                    )
+                << calculateAs
+                    "toNumber(substring(datum.time, 0, 2)) + toNumber(substring(datum.time, 3, 5)) / 60 + (toNumber(substring(datum.time, 0, 2)) < 5 ? 24 : 0)"
+                    "hour"
+                << calculateAs
+                    "datum.station + ' / ' + (datum.direction == 'entry' ? 'Entries' : 'Exits')"
+                    "series"
 
-        heatEnc =
+        enc =
             encoding
                 << position X
-                    [ pName "time_block"
-                    , pOrdinal
-                    , pTitle "Two-hour start · 25/27 = after midnight"
+                    [ pName "hour"
+                    , pQuant
+                    , pScale [ scDomain (doNums [ 5, 29 ]) ]
+                    , pTitle "Time of day (24 = midnight)"
                     ]
-                << position Y [ pName "day_type", pNominal, pSort [ soByField "day_order" opMin, soAscending ], pTitle "Day type" ]
+                << position Y
+                    [ pName "modelled_passengers"
+                    , pQuant
+                    , pScale [ scZero True ]
+                    , pTitle "Modelled passengers per 15 minutes"
+                    ]
                 << color
-                    [ mName "modelled_passengers"
-                    , mQuant
-                    , mAggregate opMean
-                    , mTitle "Mean entries / 15 min"
+                    [ mName "series"
+                    , mNominal
+                    , mTitle "Station / movement"
                     ]
                 << tooltips
-                    [ [ tName "day_type", tNominal ]
-                    , [ tName "time_block", tOrdinal, tTitle "Two-hour block starts" ]
-                    , [ tName "modelled_passengers", tQuant, tAggregate opMean, tTitle "Mean entries / 15 min" ]
+                    [ [ tName "station", tNominal, tTitle "Station" ]
+                    , [ tName "day_type", tNominal, tTitle "Day type" ]
+                    , [ tName "direction", tNominal, tTitle "Movement" ]
+                    , [ tName "time", tNominal, tTitle "Time" ]
+                    , [ tName "modelled_passengers", tQuant, tTitle "Modelled passengers / 15 min" ]
                     ]
-
-        oakwood =
-            asSpec
-                [ title "OAKWOOD  |  outer London" []
-                , width 640, height 155
-                , (transform << filter (fiExpr "datum.station == 'Oakwood'")) []
-                , heatEnc []
-                , rect []
-                ]
-
-        angel =
-            asSpec
-                [ title "ANGEL  |  inner London" []
-                , width 640, height 155
-                , (transform << filter (fiExpr "datum.station == 'Angel'")) []
-                , heatEnc []
-                , rect []
-                ]
     in
-    toVegaLite [ numbat, blocks [], vConcat [ oakwood, angel ] ]
+    toVegaLite
+        [ title "THE COMMUTER PULSE | Explore 24 hours of station activity" []
+        , width 650
+        , height 290
+        , numbat
+        , controls []
+        , prepared []
+        , enc []
+        , line [ maStrokeWidth 3 ]
+        ]
 ```
 
 ```elm {v interactive}
-rq5MidweekProfiles : Spec
-rq5MidweekProfiles =
-    let
-        numbat =
-            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_numbat_2024.csv" []
-
-        midweek =
-            transform
-                << filter (fiExpr "datum.day_type == 'TWT'")
-                << calculateAs "toNumber(substring(datum.time, 0, 2)) + toNumber(substring(datum.time, 3, 5)) / 60 + (toNumber(substring(datum.time, 0, 2)) < 5 ? 24 : 0)" "hour"
-
-        lineEnc =
-            encoding
-                << position X [ pName "hour", pQuant, pTitle "Time of day · 24 = midnight" ]
-                << position Y [ pName "modelled_passengers", pQuant, pTitle "Passengers / 15 min" ]
-                << color [ mName "direction", mNominal, mTitle "Entry / exit" ]
-                << tooltips
-                    [ [ tName "station", tNominal ]
-                    , [ tName "direction", tNominal ]
-                    , [ tName "time", tNominal ]
-                    , [ tName "modelled_passengers", tQuant, tTitle "Estimated passengers" ]
-                    ]
-
-        oakwood =
-            asSpec
-                [ title "OAKWOOD  |  morning entries and evening exits" []
-                , width 640, height 225
-                , (transform << filter (fiExpr "datum.station == 'Oakwood'")) []
-                , lineEnc []
-                , line [ maStrokeWidth 3 ]
-                ]
-
-        angel =
-            asSpec
-                [ title "ANGEL  |  morning arrivals and evening departures" []
-                , width 640, height 225
-                , (transform << filter (fiExpr "datum.station == 'Angel'")) []
-                , lineEnc []
-                , line [ maStrokeWidth 3 ]
-                ]
-    in
-    toVegaLite [ numbat, midweek [], vConcat [ oakwood, angel ] ]
-```
-
-```elm {v interactive}
-rq5ObservedMonthly : Spec
-rq5ObservedMonthly =
+rq5MonthlyIndex : Spec
+rq5MonthlyIndex =
     let
         footfall =
-            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_daily.csv" []
+            dataFromUrl
+                "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq5_oakwood_angel_daily.csv"
+                []
 
-        in2024 =
-            transform << filter (fiExpr "datum.year == 2024 && datum.total_taps > 0")
+        indexed =
+            transform
+                << filter (fiExpr "datum.year == 2024 && datum.total_taps > 0")
+                << calculateAs
+                    "datum.station == 'Angel' ? 100 * datum.total_taps / 32129.8064516129 : 100 * datum.total_taps / 6388.2258064516"
+                    "january_index"
 
-        monthEnc =
+        enc =
             encoding
-                << position X [ pName "month", pOrdinal, pTitle "Month of 2024" ]
-                << position Y [ pName "total_taps", pQuant, pAggregate opMean, pTitle "Mean daily entries + exits" ]
+                << position X
+                    [ pName "month"
+                    , pOrdinal
+                    , pTitle "Month of 2024"
+                    ]
+                << position Y
+                    [ pName "january_index"
+                    , pQuant
+                    , pAggregate opMean
+                    , pTitle "Monthly mean (January = 100)"
+                    ]
+                << color
+                    [ mName "station"
+                    , mNominal
+                    , mTitle "Underground station"
+                    ]
                 << tooltips
-                    [ [ tName "station", tNominal ]
+                    [ [ tName "station", tNominal, tTitle "Station" ]
                     , [ tName "month", tOrdinal, tTitle "Month" ]
-                    , [ tName "total_taps", tQuant, tAggregate opMean, tTitle "Monthly mean / day" ]
+                    , [ tName "january_index", tQuant, tAggregate opMean, tTitle "Index (Jan = 100)" ]
                     ]
 
-        oakwood =
-            asSpec
-                [ title "OAKWOOD  |  observed monthly rhythm" []
-                , width 640, height 150
-                , (transform << filter (fiExpr "datum.station == 'Oakwood'")) []
-                , monthEnc []
-                , area [ maColor "#168c88", maOpacity 0.55 ]
-                ]
+        traces =
+            asSpec [ enc [], line [ maStrokeWidth 3 ] ]
 
-        angel =
+        januaryReference =
             asSpec
-                [ title "ANGEL  |  observed monthly rhythm" []
-                , width 640, height 150
-                , (transform << filter (fiExpr "datum.station == 'Angel'")) []
-                , monthEnc []
-                , area [ maColor "#234e80", maOpacity 0.55 ]
+                [ (encoding << position Y [ pDatum (num 100) ]) []
+                , rule [ maColor "#929aa5", maStrokeDash [ 5, 5 ] ]
                 ]
     in
-    toVegaLite [ footfall, in2024 [], vConcat [ oakwood, angel ] ]
+    toVegaLite
+        [ title "SEASONAL SHIFT | Mean daily demand relative to January 2024" []
+        , width 650
+        , height 210
+        , footfall
+        , indexed []
+        , layer [ traces, januaryReference ]
+        ]
 ```
 
 _key takeaways or insights from visualisation 5 here._
