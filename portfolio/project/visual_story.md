@@ -214,7 +214,7 @@ rq4StationExplorer =
     let
         stations =
             dataFromUrl
-                "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq4_station_demand_2024.csv"
+                "https://raw.githubusercontent.com/ErenErg/datavis/refs/heads/main/portfolio/project/data/rq4_station_demand_2024_updated.csv"
                 []
 
         viewChoice =
@@ -224,7 +224,11 @@ rq4StationExplorer =
                     , paBind
                         (ipSelect
                             [ inName "Explore stations: "
-                            , inOptions [ "10 busiest", "5 quietest", "Oakwood and Angel" ]
+                            , inOptions
+                                [ "10 busiest"
+                                , "5 quietest"
+                                , "Oakwood and Angel"
+                                ]
                             ]
                         )
                     ]
@@ -235,17 +239,32 @@ rq4StationExplorer =
                     (fiExpr
                         "(stationView == '10 busiest' && datum.annualised_entries_exits >= 39529654) || (stationView == '5 quietest' && datum.annualised_entries_exits <= 708953) || (stationView == 'Oakwood and Angel' && (datum.station == 'Oakwood' || datum.station == 'Angel'))"
                     )
-                << calculateAs "toNumber(datum.monday_entries) + toNumber(datum.monday_exits)" "1 Monday"
-                << calculateAs "toNumber(datum.midweek_entries) + toNumber(datum.midweek_exits)" "2 Tue–Thu"
-                << calculateAs "toNumber(datum.friday_entries) + toNumber(datum.friday_exits)" "3 Friday"
-                << calculateAs "toNumber(datum.saturday_entries) + toNumber(datum.saturday_exits)" "4 Saturday"
-                << calculateAs "toNumber(datum.sunday_entries) + toNumber(datum.sunday_exits)" "5 Sunday"
+                << calculateAs
+                    "toNumber(datum.monday_entries) + toNumber(datum.monday_exits)"
+                    "1 Monday"
+                << calculateAs
+                    "toNumber(datum.midweek_entries) + toNumber(datum.midweek_exits)"
+                    "2 Tue–Thu"
+                << calculateAs
+                    "toNumber(datum.friday_entries) + toNumber(datum.friday_exits)"
+                    "3 Friday"
+                << calculateAs
+                    "toNumber(datum.saturday_entries) + toNumber(datum.saturday_exits)"
+                    "4 Saturday"
+                << calculateAs
+                    "toNumber(datum.sunday_entries) + toNumber(datum.sunday_exits)"
+                    "5 Sunday"
                 << foldAs
-                    [ "1 Monday", "2 Tue–Thu", "3 Friday", "4 Saturday", "5 Sunday" ]
+                    [ "1 Monday"
+                    , "2 Tue–Thu"
+                    , "3 Friday"
+                    , "4 Saturday"
+                    , "5 Sunday"
+                    ]
                     "day_type"
                     "daily_passengers"
 
-        enc =
+        heatmapEnc =
             encoding
                 << position X
                     [ pName "day_type"
@@ -265,21 +284,76 @@ rq4StationExplorer =
                     , mScale [ scScheme "blues" [] ]
                     ]
                 << tooltips
-                    [ [ tName "station", tNominal, tTitle "Station" ]
-                    , [ tName "day_type", tNominal, tTitle "Day type" ]
-                    , [ tName "daily_passengers", tQuant, tTitle "Typical daily entries + exits" ]
-                    , [ tName "annualised_entries_exits", tQuant, tTitle "Annual entries + exits" ]
+                    [ [ tName "station", tNominal ]
+                    , [ tName "day_type", tNominal ]
+                    , [ tName "daily_passengers", tQuant ]
+                    , [ tName "annualised_entries_exits", tQuant ]
                     ]
+
+        stationHeatmap =
+            asSpec
+                [ title "STATION FINGERPRINTS | Typical daily demand in 2024" []
+                , width 580
+                , height 315
+                , prepared []
+                , heatmapEnc []
+                , rect [ maStroke "white", maStrokeWidth 3 ]
+                ]
+
+        areaPrepared =
+            transform
+                << filter
+                    (fiExpr
+                        "datum.area == 'Inner London' || datum.area == 'Outer London'"
+                    )
+                << calculateAs
+                    "datum.annualised_entries_exits / 1000000"
+                    "annual_millions"
+
+        areaEnc =
+            encoding
+                << position X
+                    [ pName "area"
+                    , pNominal
+                    , pTitle "London area"
+                    ]
+                << position Y
+                    [ pName "annual_millions"
+                    , pQuant
+                    , pAggregate opMean
+                    , pTitle "Mean annual demand per station (millions)"
+                    ]
+                << color
+                    [ mName "area"
+                    , mNominal
+                    , mTitle "London area"
+                    ]
+                << tooltips
+                    [ [ tName "area", tNominal ]
+                    , [ tName "annual_millions"
+                      , tQuant
+                      , tAggregate opMean
+                      , tTitle "Average annual demand (millions)"
+                      ]
+                    ]
+
+        areaComparison =
+            asSpec
+                [ title "INNER VS OUTER | Average annual station demand" []
+                , width 580
+                , height 190
+                , areaPrepared []
+                , areaEnc []
+                , bar []
+                ]
     in
     toVegaLite
-        [ title "STATION FINGERPRINTS | Typical daily demand in 2024" []
-        , width 580
-        , height 315
-        , stations
+        [ stations
         , viewChoice []
-        , prepared []
-        , enc []
-        , rect [ maStroke "white", maStrokeWidth 3 ]
+        , vConcat
+            [ stationHeatmap
+            , areaComparison
+            ]
         ]
 ```
 
