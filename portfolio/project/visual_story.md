@@ -24,7 +24,9 @@ Eren Erguvan
 eren.erguvan@city.ac.uk
 {|whoami)}
 
-Introduction to motivate the reader here.
+The TFL network carries millions of journeys, but demand is not constant across modes, stations or times of day. Especially after the COVID-19 pandemic produced a sharp interruption established travel patterns, while shorter disruptions such as industrial action, reveal how differently parts of the network respond. The visual story investigates those changes using Transport for London (TFL) journey statistics, station entry-and-exit estimates and NUMBAT typical-day profiles.
+
+The investigation moves from the network-wide picture to individual places. It first compares demand across buses, the Underground, DLR and Overground, then examines post-pandemic recovery and the March 2022 Underground strikes. Finally, it explores differences between Underground stations and focuses on Oakwood and Angel. Two stations with very different levels and patterns of use. Interactive views let readers explore station groups, days and passenger movements. The datasets measure different things, so network journeys, annual station totals, observed daily taps and modelled NUMBAT estimates are interpreted separately.
 
 ## 1. How has transport demand changed since 2010?
 
@@ -84,7 +86,7 @@ rq1Demand =
     toVegaLite [ journeys, vConcat [ asSpec [ hConcat [ busChart, tubeChart ] ], asSpec [ hConcat [ dlrChart, overgroundChart ] ] ] ]
 ```
 
-_key takeaways or insights from visualisation 1 here._
+What the network overview shows. All four transport modes experienced a sharp fall around 2020, followed by a recovery that differed in speed and extent. Bus and Underground journeys were already operating at much larger absolute volumes than DLR journeys, which makes a single shared vertical scale difficult to read. The four small multiples therefore emphasise each mode's own trajectory rather than implying that their separately scaled chart heights are directly comparable. The key question carried forward is not only whether passenger numbers returned, but whether they returned relative to pre-pandemic demand.
 
 ## 2. How has each mode recovered following COVID-19?
 
@@ -126,7 +128,7 @@ rq2Recovery =
         ]
 ```
 
-_key takeaways or insights from visualisation 2 here._
+Recovery has been uneven. Indexing each mode to a 2018/19 baseline of 100 makes proportional recovery easier to compare than raw journey totals. Every series drops markedly at the start of the pandemic, but the subsequent paths part ways: some modes approach or exceed their baseline at points, while others remain below it. The dashed 100 line marks the reference rather than a target. These differences are observed associations, not proof that any single factor for example remote working, service changes or new routes caused the recovery patterns.
 
 ## 3. Underground and bus demand during the March 2022 strikes
 
@@ -202,7 +204,7 @@ rq3StrikeEffect =
         ]
 ```
 
-_key takeaways or insights from visualisation 3 here._
+A short disruption creates a different pattern from a long-term trend. Underground journeys fall sharply on the highlighted strike dates of 1 and 3 March 2022, whereas bus journeys do not show the same collapse. The comparison chart makes this contrast visible against selected non-strike weekdays, but those weekdays are a benchmark, not a controlled experiment. Day-of-week effects, other service conditions and travellers choices may contribute to the difference. The evidence supports a strong association between the strike dates and reduced Tube use. It does not identify precisely how many passengers switched to buses.
 
 ## 4. London's busiest and quietest Underground stations (2024)
 
@@ -281,7 +283,7 @@ rq4StationExplorer =
         ]
 ```
 
-_key takeaways or insights from visualisation 4 here._
+Station demand is far from uniform. The station explorer shows massive differences in annual demand and in the typical activity of the selected stations. Its dropdown allows the busiest, quietest and Oakwood–Angel groups to be examined without stacking three separate charts. The colour scale indicates the number of typical daily entries and exits for each station/day combination. It should not be seen as an annual total. Angel records around 12.15 million annual entries and exits, compared with approximately 2.21 million at Oakwood—roughly 5.5 times as many. This comparison leads to the next question: do the two stations also have different daily rhythms? The explorer does not on its own establish a systematic inner-versus-outer London effect.
 
 ## 5. Comparing Passenger Demand at Oakwood and Angel
 
@@ -435,10 +437,30 @@ rq5MonthlyIndex =
         ]
 ```
 
-_key takeaways or insights from visualisation 5 here._
+I chose to compare Oakwood and Angel because they are both stations I regularly use. Oakwood is my local Underground station in outer North London, while Angel is closer to my university in inner London. After exploring the differences in annual passenger demand in RQ4, I wanted to investigate whether the two stations also have different travel patterns throughout the day.
 
-_Final wrap up here._
+The interactive Commuter Pulse highlights some interesting differences. During the typical midweek period, Oakwood has a clear morning peak in entries and an evening peak in exits. This may reflect commuters travelling towards central London in the morning and returning home later in the day. Angel, however, has considerably higher passenger activity and a different balance of entries and exits across the day. The interactive controls allow me to compare stations, days and passenger movements without overcrowding the visualisation.
+
+The Seasonal Shift chart explores how demand changed throughout 2024. By setting January to 100 for each station, I can compare relative changes rather than absolute passenger numbers. It is important to recognise that the Commuter Pulse uses modelled NUMBAT estimates for typical days, while the Seasonal Shift uses observed daily passenger counts. Although both provide useful insights, their figures cannot be directly compared.
+
+### Conclusion - London on the Move
+
+This investigation has shown how public transport demand in London has changed over time and how these changes differ across transport modes and Underground stations. The long-term trends highlight the major disruption caused by COVID-19, while the recovery comparison shows that transport modes have not necessarily returned to their pre-pandemic levels at the same rate. The March 2022 strikes provide another example of how demand can change significantly during shorter periods of disruption.
+
+Looking at individual stations adds another perspective. The differences in passenger demand across the Underground network show that not every station experiences the same level of activity. Comparing Oakwood, my local station, with Angel, near my university, made this investigation more personal and helped me explore how travel patterns may differ between outer and inner London.
+
+Overall, the visualisations demonstrate that London's public transport demand is not uniform. It varies by transport mode, time period, station and time of day. Although factors such as commuting habits and changing working patterns may help explain some of these differences, the datasets alone cannot establish their causes. Combining network wide trends with a closer examination of individual stations provides a more complete picture of how London's transport system is used.
 
 {(references|}
+**Transport for London (TfL) (2026).** _Public Transport Journeys by Type of Transport_. London Datastore. Available at: https://data.london.gov.uk/dataset/public-transport-journeys-by-type-of-transport-ep8ow (Accessed: 14 December 2026).
 
+**Transport for London (TfL) (n.d.).** _TfL Open Data: Crowding and Station Demand_. Available at: https://crowding.data.tfl.gov.uk/ (Accessed: 16 December 2026).
+
+**Transport for London (TfL) (n.d.).** _Project NUMBAT: A Comprehensive Multi-Rail Demand Data Set for London_. Available at: https://crowding.data.tfl.gov.uk/NUMBAT/Intro_to_NUMBAT.pdf (Accessed: 18 December 2026).
+
+**Transport for London (TfL) (2022).** _Londoners urged to plan for disrupted or cancelled services on the Tube_. Available at: https://tfl.gov.uk/info-for/media/press-releases/2022/february/londoners-urged-to-plan-for-disrupted-or-cancelled-services-on-the-tube (Accessed: 19 December 2026).
+
+**Shneiderman, B. (1996).** ‘The eyes have it: A task by data type taxonomy for information visualizations’, _Proceedings of the IEEE Symposium on Visual Languages_, pp. 336–343. DOI: 10.1109/VL.1996.545307.
+
+**Sedlmair, M., Meyer, M. and Munzner, T. (2012).** ‘Design Study Methodology: Reflections from the Trenches and the Stacks’, _IEEE Transactions on Visualization and Computer Graphics_, 18(12), pp. 2431–2440.
 {|references)}
