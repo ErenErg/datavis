@@ -207,130 +207,78 @@ _key takeaways or insights from visualisation 3 here._
 ## 4. London's busiest and quietest Underground stations (2024)
 
 ```elm {v interactive}
-rq4DemandLandscape : Spec
-rq4DemandLandscape =
+rq4StationExplorer : Spec
+rq4StationExplorer =
     let
         stations =
             dataFromUrl
                 "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq4_station_demand_2024.csv"
                 []
 
-        prep =
-            transform
-                << calculateAs
-                    "datum.annualised_entries_exits / 1000000"
-                    "annual_millions"
-
-        histogramEnc =
-            encoding
-                << position X
-                    [ pName "annual_millions"
-                    , pQuant
-                    , pBin [ biMaxBins 15 ]
-                    , pTitle "Annual entries and exits (millions)"
+        viewChoice =
+            params
+                << param "stationView"
+                    [ paValue (str "10 busiest")
+                    , paBind
+                        (ipSelect
+                            [ inName "Explore stations: "
+                            , inOptions [ "10 busiest", "5 quietest", "Oakwood and Angel" ]
+                            ]
+                        )
                     ]
-                << position Y
-                    [ pAggregate opCount
-                    , pTitle "Number of stations"
-                    ]
-    in
-    toVegaLite
-        [ title "How is demand distributed across London's Underground stations?" []
-        , width 590
-        , height 260
-        , stations
-        , prep []
-        , histogramEnc []
-        , bar [ maColor "#397B9D", maOpacity 0.85 ]
-        ]
-```
 
-```elm {v interactive}
-rq4CaseStudyComparison : Spec
-rq4CaseStudyComparison =
-    let
-        stations =
-            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq4_station_demand_2024.csv" []
-
-        focus =
+        prepared =
             transform
-                << filter (fiExpr "datum.station == 'Oakwood' || datum.station == 'Angel'")
-                << calculateAs "datum.annualised_entries_exits / 1000000" "annual_millions"
+                << filter
+                    (fiExpr
+                        "(stationView == '10 busiest' && datum.annualised_entries_exits >= 39529654) || (stationView == '5 quietest' && datum.annualised_entries_exits <= 708953) || (stationView == 'Oakwood and Angel' && (datum.station == 'Oakwood' || datum.station == 'Angel'))"
+                    )
+                << calculateAs "toNumber(datum.monday_entries) + toNumber(datum.monday_exits)" "1 Monday"
+                << calculateAs "toNumber(datum.midweek_entries) + toNumber(datum.midweek_exits)" "2 Tue–Thu"
+                << calculateAs "toNumber(datum.friday_entries) + toNumber(datum.friday_exits)" "3 Friday"
+                << calculateAs "toNumber(datum.saturday_entries) + toNumber(datum.saturday_exits)" "4 Saturday"
+                << calculateAs "toNumber(datum.sunday_entries) + toNumber(datum.sunday_exits)" "5 Sunday"
+                << foldAs
+                    [ "1 Monday", "2 Tue–Thu", "3 Friday", "4 Saturday", "5 Sunday" ]
+                    "day_type"
+                    "daily_passengers"
 
         enc =
             encoding
-                << position Y [ pName "station", pNominal, pTitle "" ]
-                << position X [ pName "annual_millions", pQuant, pTitle "Annual entries and exits (millions)" ]
-                << color [ mName "station", mNominal, mTitle "Station" ]
+                << position X
+                    [ pName "day_type"
+                    , pNominal
+                    , pTitle "Representative day type"
+                    , pAxis [ axLabelAngle 0 ]
+                    ]
+                << position Y
+                    [ pName "station"
+                    , pNominal
+                    , pTitle "Station"
+                    ]
+                << color
+                    [ mName "daily_passengers"
+                    , mQuant
+                    , mTitle "Daily entries + exits"
+                    , mScale [ scScheme "blues" [] ]
+                    ]
                 << tooltips
-                    [ [ tName "station", tNominal ]
+                    [ [ tName "station", tNominal, tTitle "Station" ]
+                    , [ tName "day_type", tNominal, tTitle "Day type" ]
+                    , [ tName "daily_passengers", tQuant, tTitle "Typical daily entries + exits" ]
                     , [ tName "annualised_entries_exits", tQuant, tTitle "Annual entries + exits" ]
                     ]
     in
     toVegaLite
-        [ title "CASE STUDIES | 2024 station demand" []
-        , width 590
-        , height 95
+        [ title "STATION FINGERPRINTS | Typical daily demand in 2024" []
+        , width 580
+        , height 315
         , stations
-        , focus []
+        , viewChoice []
+        , prepared []
         , enc []
-        , bar []
+        , rect [ maStroke "white", maStrokeWidth 3 ]
         ]
-```
-
-```elm {v interactive}
-rq4StationRanking : Spec
-rq4StationRanking =
-    let
-        stations =
-            dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq4_station_demand_2024.csv" []
-
-        busiest =
-            transform
-                << filter (fiExpr "datum.annualised_entries_exits >= 39529654")
-                << calculateAs "datum.annualised_entries_exits / 1000000" "annual_millions"
-
-        quietest =
-            transform
-                << filter (fiExpr "datum.annualised_entries_exits <= 708953")
-                << calculateAs "datum.annualised_entries_exits / 1000000" "annual_millions"
-
-        enc =
-            encoding
-                << position Y
-                    [ pName "station"
-                    , pNominal
-                    , pSort [ soByChannel chX, soDescending ]
-                    , pTitle ""
-                    ]
-                << position X
-                    [ pName "annual_millions", pQuant, pTitle "Annual entries + exits (millions)" ]
-                << tooltips
-                    [ [ tName "station", tNominal ]
-                    , [ tName "annualised_entries_exits", tQuant, tTitle "2024 entries + exits" ]
-                    ]
-
-        mostChart =
-            asSpec
-                [ title "10 BUSIEST | highest 2024 station demand" []
-                , width 590
-                , height 250
-                , busiest []
-                , enc []
-                , bar [ maColor "#176c91" ]
-                ]
-
-        leastChart =
-            asSpec
-                [ title "5 QUIETEST | lowest 2024 station demand" []
-                , width 590
-                , height 145
-                , quietest []
-                , enc []
-                , bar [ maColor "#a8bfcd" ]
-                ]
-    in
-    toVegaLite [ stations, vConcat [ mostChart, leastChart ] ]
 ```
 
 _key takeaways or insights from visualisation 4 here._
