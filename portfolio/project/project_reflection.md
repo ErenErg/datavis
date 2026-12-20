@@ -55,15 +55,15 @@ Several visualisation approaches were considered before deciding on the final de
 
 #### RQ1 — Changes in Transport Demand
 
-The first alternative was a combined line chart displaying passenger demand for the Underground, bus, DLR and Overground on the same axes. This allowed for a direct comparison between transport modes over time and helped identify major changes affecting multiple modes at the same time.
+The first alternative was a combined line chart displaying passenger demand for the Underground, bus, DLR and Overground on the same axes. This allowed for a direct comparison between transport modes over time and helped identify major changes affecting multiple modes simultaneously.
 
-However, the significant differences in passenger volumes made the smaller transport modes difficult to analyse. Bus and Underground demand occupied most of the vertical scale, making changes in DLR and Overground demand less noticeable.
+However, differences in passenger volumes made trends in smaller transport modes more difficult to identify. Bus and Underground demand occupied most of the vertical scale, making changes in DLR and Overground demand less noticeable.
 
-A stacked area chart was also considered, as it would show overall public transport demand alongside the contribution of each transport mode.
+A proportional multi-line chart was also considered. This approach would display the percentage of journeys made using each transport mode, allowing changes in their relative popularity to be compared over time.
 
-Although this approach was useful for understanding the composition of total demand, it made individual trends more difficult to compare because most transport modes did not share a common baseline.
+However, displaying percentages would remove information about actual passenger volumes. An increase in the proportion of journeys made using a particular mode would not necessarily indicate an increase in its overall passenger demand.
 
-Exploring these alternatives showed that a visualisation effective for displaying overall demand was not necessarily the best option for analysing changes within individual transport modes.
+These alternatives led to the selection of small-multiple line charts, which preserve actual passenger figures while making individual transport trends easier to examine.
 
 #### RQ2 — Recovery Following COVID-19
 
@@ -299,7 +299,7 @@ The main chart allows readers to select Oakwood, Angel or both stations, alongsi
 
 This reduces the number of separate charts needed while still allowing detailed passenger patterns to be investigated.
 
-Consistent colours are used to distinguish the two stations, while different line styles represent entries and exits. Combining colour with line styles makes these differences easier to identify without relying entirely on colour.
+Different colours are used to distinguish each combination of station and passenger movement. The legend, tooltips and interactive controls help readers identify individual series and focus on specific comparisons without overcrowding the chart.
 
 The interactive controls allow readers to focus on specific comparisons, following Shneiderman's (1996) principles of filtering and providing details on demand.
 

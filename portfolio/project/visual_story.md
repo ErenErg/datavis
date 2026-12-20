@@ -128,7 +128,11 @@ rq2Recovery =
         ]
 ```
 
-Recovery has been uneven. Indexing each mode to a 2018/19 baseline of 100 makes proportional recovery easier to compare than raw journey totals. Every series drops markedly at the start of the pandemic, but the subsequent paths part ways: some modes approach or exceed their baseline at points, while others remain below it. The dashed 100 line marks the reference rather than a target. These differences are observed associations, not proof that any single factor for example remote working, service changes or new routes caused the recovery patterns.
+Recovery following COVID-19 has been uneven across the four transport modes. Indexing passenger demand against the 2018/19 baseline of 100 makes it easier to compare relative recovery despite differences in actual passenger volumes.
+
+In the latest available reporting period, Overground recorded a recovery index of 101.1, followed by Underground at 93.1, buses at 78.8 and DLR at 77.2. This indicates that Overground had recovered beyond its pre-pandemic demand level, while the other three modes remained below their respective baselines.
+
+The dashed reference line at 100 helps identify these differences. Factors such as changes in commuting habits, working patterns and transport services may have contributed to the different recovery rates. However, the data alone cannot establish their causes.
 
 ## 3. Underground and bus demand during the March 2022 strikes
 
@@ -184,11 +188,29 @@ rq3StrikeEffect =
         comparison =
             dataFromUrl "https://raw.githubusercontent.com/ErenErg/datavis/main/portfolio/project/data/rq3_march2022_strike_comparison.csv" []
 
+        prepared =
+            transform
+                << calculateAs
+                    "datum.mode + ' - ' + datum.weekday"
+                    "comparison_group"
+
         enc =
             encoding
-                << position Y [ pName "mode", pNominal, pTitle "Transport mode" ]
-                << position X [ pName "percent_change_vs_controls", pQuant, pTitle "Change relative to comparison weekdays (%)" ]
-                << color [ mName "mode", mNominal, mTitle "Mode" ]
+                << position Y
+                    [ pName "comparison_group"
+                    , pNominal
+                    , pTitle "Transport mode and strike day"
+                    ]
+                << position X
+                    [ pName "percent_change_vs_controls"
+                    , pQuant
+                    , pTitle "Change relative to comparison weekdays (%)"
+                    ]
+                << color
+                    [ mName "mode"
+                    , mNominal
+                    , mTitle "Transport mode"
+                    ]
                 << tooltips
                     [ [ tName "strike_date", tNominal, tTitle "Strike date" ]
                     , [ tName "mode", tNominal ]
@@ -196,15 +218,23 @@ rq3StrikeEffect =
                     ]
     in
     toVegaLite
-        [ title "STRIKE-DAY DIFFERENCE  |  Tube fell while buses rose" []
-        , width 570, height 180
+        [ title "STRIKE-DAY DIFFERENCE | Tube fell while buses rose" []
+        , width 570
+        , height 200
         , comparison
+        , prepared []
         , enc []
         , bar []
         ]
 ```
 
-A short disruption creates a different pattern from a long-term trend. Underground journeys fall sharply on the highlighted strike dates of 1 and 3 March 2022, whereas bus journeys do not show the same collapse. The comparison chart makes this contrast visible against selected non-strike weekdays, but those weekdays are a benchmark, not a controlled experiment. Day-of-week effects, other service conditions and travellers choices may contribute to the difference. The evidence supports a strong association between the strike dates and reduced Tube use. It does not identify precisely how many passengers switched to buses.
+The March 2022 strikes demonstrate how passenger demand can change significantly during a short period of disruption.
+
+Underground demand decreased by 93.53% on 1 March and 93.75% on 3 March compared with equivalent non-strike weekdays. Meanwhile, bus demand increased by 12.19% and 11.14%, respectively.
+
+The aligned timelines provide context by showing demand before, during and after the strikes, while the percentage comparison makes the magnitude of these changes easier to understand.
+
+These results suggest that buses may have provided an alternative during the Underground strikes. However, the data does not directly establish whether individual Underground passengers switched to buses. Other factors may also have influenced passenger demand.
 
 ## 4. London's busiest and quietest Underground stations (2024)
 
@@ -357,7 +387,13 @@ rq4StationExplorer =
         ]
 ```
 
-Station demand is far from uniform. The station explorer shows massive differences in annual demand and in the typical activity of the selected stations. Its dropdown allows the busiest, quietest and Oakwood–Angel groups to be examined without stacking three separate charts. The colour scale indicates the number of typical daily entries and exits for each station/day combination. It should not be seen as an annual total. Angel records around 12.15 million annual entries and exits, compared with approximately 2.21 million at Oakwood—roughly 5.5 times as many. This comparison leads to the next question: do the two stations also have different daily rhythms? The explorer does not on its own establish a systematic inner-versus-outer London effect.
+Passenger demand varies considerably across the Underground network. Waterloo and King's Cross St. Pancras record approximately 74.14 million and 73.89 million annualised entries and exits, respectively, compared with just 165,000 at Roding Valley.
+
+The interactive heatmap allows readers to explore the busiest and quietest stations, alongside weekday and weekend demand patterns. Angel records 12.15 million annualised entries and exits, approximately 5.5 times Oakwood's 2.21 million.
+
+Inner London stations average 13.67 million annualised entries and exits, compared with 3.95 million in Outer London. Mean demand is used to account for differences in station numbers, excluding stations outside Greater London. However, exceptionally busy stations may influence these averages, and geographical classifications require further verification.
+
+These findings lead to a closer investigation of daily passenger patterns at Oakwood and Angel.
 
 ## 5. Comparing Passenger Demand at Oakwood and Angel
 
